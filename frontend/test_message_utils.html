@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Message Utils Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .result { background: #f0f0f0; padding: 10px; margin: 10px 0; }
+        .text-blue-600 { color: #2563eb; }
+        .hover\\:text-blue-800:hover { color: #1e40af; }
+        .underline { text-decoration: underline; }
+        .hover\\:bg-blue-50:hover { background-color: #eff6ff; }
+        .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+        .rounded { border-radius: 0.25rem; }
+        .transition-all { transition: all 0.2s; }
+    </style>
+</head>
+<body>
+    <h1>Message Utils Test</h1>
+    
+    <div class="test-section">
+        <h2>Sample Response from Backend</h2>
+        <div id="sample-response"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Processed Main Content</h2>
+        <div id="main-content" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Extracted Web Sources</h2>
+        <div id="web-sources" class="result"></div>
+    </div>
+
+    <script>
+        // Simulated response from backend
+        const sampleResponse = `Hey there! So you want to know about large language models, huh? Well, I'm here to break it down for you in simple terms.
+
+First, let's talk about what a large language model (LLM) is. It's essentially a computer program that's designed to understand and generate human-like text. But before we dive into the details, it's worth noting that LLMs are often confused with artificial intelligence (AI), which is a broader field of research.
+
+A large language model is a type of machine learning model that uses something called deep learning to analyze and process vast amounts of data related to natural language. This means LLMs can understand grammar, semantics, and context, making them incredibly good at generating responses to questions or even entire conversations.
+
+**Web Sources:**
+1. [Vocabulary: How to talk about ADVANTAGES and DISADVANTAGES](https://www.englishlessonviaskype.com/advantages-disadvantages-vocabulary/)
+2. [Overview of a Disadvantage and How to Respond | Ethos Debate, LLC](https://www.ethosdebate.com/disadvantage-overview/)
+3. [What is the difference between disadvantage, downside and ...](https://english.stackexchange.com/questions/disadvantage-downside)
+4. [DISADVANTAGE definition | Cambridge English Dictionary](https://dictionary.cambridge.org/dictionary/english/disadvantage)
+5. [Do the disadvantages of life outweigh the advantages? - Quora](https://www.quora.com/Do-the-disadvantages-of-life-outweigh-the-advantages)`
+
+        // Message utility functions (simplified versions for testing)
+        function convertUrlsToLinks(text) {
+            if (!text) return '';
+            
+            const urlRegex = /(https?:\/\/[^\s\)]+)/g;
+            
+            return text.replace(urlRegex, (url) => {
+                const cleanUrl = url.replace(/[.,;:!?]+$/, '');
+                const trailingPunc = url.slice(cleanUrl.length);
+                
+                return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline hover:bg-blue-50 px-1 rounded transition-all duration-200">${cleanUrl}</a>${trailingPunc}`;
+            });
+        }
+
+        function processMessageContent(content) {
+            if (!content) return 'No content';
+            
+            let processedContent = convertUrlsToLinks(content);
+            processedContent = processedContent.replace(/\n/g, '<br>');
+            
+            return processedContent;
+        }
+
+        function extractWebSources(content) {
+            if (!content) return { mainContent: '', sources: [] };
+            
+            const sourcesMatch = content.match(/\*\*Web Sources:\*\*\s*([\s\S]*?)$/);
+            
+            if (!sourcesMatch) {
+                return { 
+                    mainContent: content, 
+                    sources: [] 
+                };
+            }
+            
+            const mainContent = content.replace(/\*\*Web Sources:\*\*\s*[\s\S]*$/, '').trim();
+            const sourcesText = sourcesMatch[1];
+            
+            const sourceLines = sourcesText.split('\n').filter(line => line.trim());
+            const sources = sourceLines.map(line => {
+                // Match pattern like: 1. [Title](URL)
+                const linkMatch = line.match(/^\d+\.\s*\[([^\]]+)\]\(([^)]+)\)/);
+                if (linkMatch) {
+                    return {
+                        title: linkMatch[1],
+                        url: linkMatch[2]
+                    };
+                }
+                
+                // Match pattern like: 1. Title https://example.com
+                const simpleTitleUrlMatch = line.match(/^\d+\.\s*(.+?)\s+(https?:\/\/[^\s]+)/);
+                if (simpleTitleUrlMatch) {
+                    return {
+                        title: simpleTitleUrlMatch[1].trim(),
+                        url: simpleTitleUrlMatch[2]
+                    };
+                }
+                
+                const urlMatch = line.match(/(https?:\/\/[^\s\)]+)/);
+                if (urlMatch) {
+                    let title = line.replace(/^\d+\.\s*/, '').replace(urlMatch[1], '').trim();
+                    if (!title) {
+                        try {
+                            const urlObj = new URL(urlMatch[1]);
+                            title = urlObj.hostname.replace('www.', '');
+                        } catch {
+                            title = 'Source';
+                        }
+                    }
+                    return {
+                        title: title,
+                        url: urlMatch[1]
+                    };
+                }
+                
+                return null;
+            }).filter(Boolean);
+            
+            return {
+                mainContent,
+                sources
+            };
+        }
+
+        // Test the functions
+        document.getElementById('sample-response').innerHTML = `<pre>${sampleResponse}</pre>`;
+        
+        const { mainContent, sources } = extractWebSources(sampleResponse);
+        
+        document.getElementById('main-content').innerHTML = processMessageContent(mainContent);
+        
+        let sourcesHtml = '';
+        sources.forEach((source, index) => {
+            sourcesHtml += `<div style="margin: 5px 0;">
+                <a href="${source.url}" target="_blank" rel="noopener noreferrer" 
+                   class="text-blue-600 hover:text-blue-800 underline hover:bg-blue-50 px-1 rounded transition-all duration-200">
+                    ${index + 1}. ${source.title}
+                </a>
+            </div>`;
+        });
+        document.getElementById('web-sources').innerHTML = sourcesHtml;
+    </script>
+</body>
+</html>

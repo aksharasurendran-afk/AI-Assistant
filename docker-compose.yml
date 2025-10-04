@@ -1,0 +1,116 @@
+
+
+services:
+  # Note: Using Supabase PostgreSQL instead of local PostgreSQL
+  # Local PostgreSQL service removed - using cloud database
+
+  # Redis for caching
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    #ports:
+    #  - "6386:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Qdrant Vector Database
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    #ports:
+    #  - "633:6333"
+    #  - "6337:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    environment:
+      QDRANT__SERVICE__HTTP_PORT: 6333
+      QDRANT__SERVICE__GRPC_PORT: 6334
+    # qdrant image may not include curl/wget; disable healthcheck to avoid false negatives
+    healthcheck:
+      disable: true
+
+  # Ollama (Local LLM)
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    #ports:
+    #  - "11440:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    # disable healthcheck to avoid dependency on curl
+    healthcheck:
+      disable: true
+    # Start ollama server
+    command: serve
+
+  # Backend API
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    ports:
+       - "8100:8000"
+    environment:
+      - DATABASE_URL=sqlite:///./ai_assistant.db
+      - REDIS_URL=redis://redis:6379
+      - QDRANT_URL=http://qdrant:6333
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - LLM_PROVIDER=ollama
+      - OLLAMA_MODEL=llama3.2:1b
+      - SECRET_KEY=your-secret-key-change-in-production
+      - NOMIC_API_KEY=your-nomic-api-key
+      - DATABASE_ENCRYPTION_KEY=HuLTvppX-zqsR0yo_mvzLr6ON_ZMV0e_oRreKoT3BOo=
+      - USER_AGENT=AI-Assistant/1.0
+      - OPENROUTER_API_KEY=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
+    depends_on:
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      ollama:
+        condition: service_started
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - sqlite_data:/app
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    ports:
+      - "3100:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8100
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    healthcheck:
+      disable: true
+
+volumes:
+  redis_data:
+  qdrant_data:
+  ollama_data:
+  sqlite_data:
+
+networks:
+  default:
+    name: ai_assistant_network
