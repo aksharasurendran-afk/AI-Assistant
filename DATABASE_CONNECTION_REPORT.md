@@ -56,7 +56,7 @@
 ## 🚀 **Application Status After Migration**
 
 ### **Container Status:**
-- ✅ **Backend:** Running healthy on port 8100
+- ✅ **Backend:** Running healthy on port 8000
 - ✅ **Frontend:** Running on port 3000
 - ✅ **Redis:** Running and healthy
 - ✅ **Qdrant:** Running (vector database)
@@ -108,7 +108,7 @@ python3 setup_default_user.py
 
 ### **API Health Check:**
 ```bash
-curl http://localhost:8100/health
+curl http://localhost:8000/health
 # Response: {"status":"healthy"}
 ```
 
@@ -136,8 +136,8 @@ The AI Assistant application is now successfully connected to the new Supabase d
 
 **Access Points:**
 - **Frontend:** http://localhost:3000
-- **Backend API:** http://localhost:8100
-- **API Documentation:** http://localhost:8100/docs
+- **Backend API:** http://localhost:8000
+- **API Documentation:** http://localhost:8000/docs
 
 **Login Credentials:**
 - **Email:** admin@aiassistant.com

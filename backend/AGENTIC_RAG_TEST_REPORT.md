@@ -92,7 +92,7 @@ self.rewrite_prompt = (
 ### ✅ **Frontend Updates Applied**
 - Added `sendAgenticMessage` API method
 - Updated Chat component to use correct endpoint based on Agent Mode
-- Fixed API base URL from 8100 to 8000
+- Fixed API base URL to 8000
 
 ### ✅ **Agent Mode Toggle**
 The frontend now properly:

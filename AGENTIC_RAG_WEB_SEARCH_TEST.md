@@ -89,7 +89,7 @@ User Query → Query Optimization → RAG Search → Document Grading → Decisi
 ## 🚀 **System Status**
 
 ### ✅ **Docker Services Running**
-- **Backend**: `localhost:8100` (healthy)
+- **Backend**: `localhost:8000` (healthy)
 - **Frontend**: `localhost:3000` (ready)
 - **Database**: PostgreSQL (healthy)
 - **Vector DB**: Qdrant (ready)

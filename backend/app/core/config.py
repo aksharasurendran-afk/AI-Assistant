@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379"
     
     # CORS
-    BACKEND_CORS_ORIGINS: Union[List[str], str] = ["http://localhost:3000", "http://localhost:3001", "http://localhost:8100"]
+    BACKEND_CORS_ORIGINS: Union[List[str], str] = ["http://localhost:3000", "http://localhost:3001", "http://localhost:3100", "http://127.0.0.1:3100"]
     
     @field_validator('BACKEND_CORS_ORIGINS', mode='before')
     @classmethod
@@ -78,7 +78,7 @@ class Settings(BaseSettings):
             return self.BACKEND_CORS_ORIGINS
         elif isinstance(self.BACKEND_CORS_ORIGINS, str):
             return [self.BACKEND_CORS_ORIGINS]
-        return ["http://localhost:3000", "http://localhost:3001", "http://localhost:8100"]
+        return ["http://localhost:3000", "http://localhost:3001", "http://localhost:8000"]
     
     # File Upload
     MAX_FILE_SIZE: int = 100 * 1024 * 1024  # 100MB

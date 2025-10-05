@@ -58,19 +58,14 @@ app = FastAPI(
 # Add CORS middleware with specific origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3100",
-        "http://localhost:3000", 
-        "http://localhost:3001",
-        "http://127.0.0.1:3100",
-        "http://0.0.0.0:3100"
-    ],
+    allow_origins=["*"],  # Temporarily allow all origins
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 logger.info("🌐 CORS configured for frontend origins")
+logger.info(f"🔧 CORS origins: {settings.parsed_cors_origins}")
 
 # Include routers
 app.include_router(auth_router)
@@ -105,17 +100,9 @@ def test_logging():
 @app.get("/debug-cors")
 def debug_cors():
     """Debug endpoint to check CORS configuration"""
-    cors_origins = [
-        "http://localhost:3100",
-        "http://localhost:3000", 
-        "http://localhost:3001",
-        "http://127.0.0.1:3100",
-        "http://0.0.0.0:3100"
-    ]
-    
     return {
-        "cors_origins": cors_origins,
-        "message": "Current CORS configuration"
+        "cors_origins": settings.parsed_cors_origins,
+        "message": "Current CORS configuration from settings"
     }
 
 

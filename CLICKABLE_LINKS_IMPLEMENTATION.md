@@ -91,6 +91,6 @@ Tested with live system:
 The implementation is complete and working. When you use Agent Mode and ask questions, the web sources will display exactly as requested - clean numbered titles that are clickable links opening in new tabs.
 
 Frontend is running at: `http://localhost:3000`  
-Backend is running at: `http://localhost:8100`
+Backend is running at: `http://localhost:8000`
 
 **Test it now:** Enable Agent Mode → Ask any question → See beautiful clickable web sources! 🎉

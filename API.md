@@ -6,7 +6,7 @@ The AI Assistant API provides endpoints for user authentication, content process
 
 ## Base URL
 
-- **Development**: `http://localhost:8100`
+- **Development**: `http://localhost:8000`
 - **Production**: `https://your-domain.com`
 
 ## Authentication

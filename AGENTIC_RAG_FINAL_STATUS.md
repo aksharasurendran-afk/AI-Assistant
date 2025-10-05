@@ -58,7 +58,7 @@ Web Sources:
 ## 🚀 **Production Ready**
 
 ### ✅ **Docker Services**
-- **Backend**: `localhost:8100` ✅
+- **Backend**: `localhost:8000` ✅
 - **Frontend**: `localhost:3000` ✅
 - **Database**: PostgreSQL ✅
 - **Vector DB**: Qdrant ✅

@@ -4,7 +4,7 @@
 
 The AI Assistant application has been successfully fixed and is running properly:
 
-- ✅ Backend API: Running at http://localhost:8100
+- ✅ Backend API: Running at http://localhost:8000
 - ✅ Frontend: Running at http://localhost:3000  
 - ✅ Database: Connected to Supabase
 - ✅ Authentication: Working properly
@@ -43,7 +43,7 @@ docker compose up -d
 **Solution:**
 ```bash
 # Create a new user via command line
-curl -X POST "http://localhost:8100/auth/register" \
+curl -X POST "http://localhost:8000/auth/register" \
      -H "Content-Type: application/json" \
      -d '{
        "email": "your-email@example.com",
@@ -64,7 +64,7 @@ docker compose up --build frontend
 ```
 
 ### Issue 4: Backend API not accessible  
-**Symptoms:** http://localhost:8100/health returns error
+**Symptoms:** http://localhost:8000/health returns error
 **Solution:**
 ```bash
 # Check backend container
@@ -90,18 +90,18 @@ docker logs ai-assistant-backend-1
 docker logs ai-assistant-frontend-1
 
 # Database connectivity
-curl http://localhost:8100/health
+curl http://localhost:8000/health
 ```
 
 ### Test API Directly
 ```bash
 # Test registration
-curl -X POST "http://localhost:8100/auth/register" \
+curl -X POST "http://localhost:8000/auth/register" \
      -H "Content-Type: application/json" \
      -d '{"email": "test@test.com", "username": "test", "password": "test123"}'
 
 # Test login
-curl -X POST "http://localhost:8100/auth/login" \
+curl -X POST "http://localhost:8000/auth/login" \
      -H "Content-Type: application/json" \
      -d '{"email": "test@test.com", "password": "test123"}'
 ```
@@ -127,7 +127,7 @@ If you're still experiencing problems:
 
 1. **Check browser console:** Open DevTools (F12) and look for JavaScript errors
 2. **Check network tab:** See if API requests are failing
-3. **Verify ports:** Make sure ports 3000 and 8100 are not used by other applications
+3. **Verify ports:** Make sure ports 3000 and 8000 are not used by other applications
 4. **Try incognito mode:** Clear browser cache/cookies might help
 
 ## ✅ Successful Login Should Show:

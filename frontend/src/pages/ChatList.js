@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from 'react-query';
 import { useNavigate } from 'react-router-dom';
-import { chatAPI, contentAPI } from '../services/api';
-import { Plus, MessageSquare, Trash2, Clock, FileText } from 'lucide-react';
+import { chatAPI, contentAPI, databaseAPI } from '../services/api';
+import { Plus, MessageSquare, Trash2, Clock, FileText, Database } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { extractErrorMessage } from '../utils/errorHandler';
 
@@ -21,6 +21,37 @@ const ChatList = () => {
   const { data: content, isLoading: contentLoading } = useQuery(
     'content',
     () => contentAPI.getContent().then(res => res.data)
+  );
+
+  // Fetch database connections and their chats
+  const { data: databases } = useQuery(
+    'databases',
+    () => databaseAPI.getConnections().then(res => res.data)
+  );
+
+  // Fetch database chats for each connection
+  const { data: databaseChats, isLoading: databaseChatsLoading } = useQuery(
+    ['databaseChats', databases],
+    async () => {
+      if (!databases || databases.length === 0) return [];
+      
+      const allChats = [];
+      for (const db of databases) {
+        try {
+          const response = await databaseAPI.getChats(db.id);
+          const chats = response.data.map(chat => ({
+            ...chat,
+            connection: db,
+            type: 'database'
+          }));
+          allChats.push(...chats);
+        } catch (error) {
+          console.error(`Error fetching chats for database ${db.id}:`, error);
+        }
+      }
+      return allChats;
+    },
+    { enabled: !!databases }
   );
 
   const createSessionMutation = useMutation(
@@ -119,14 +150,15 @@ const ChatList = () => {
         </button>
       </div>
 
-      {/* Chat Sessions */}
-      {sessionsLoading ? (
+      {/* All Chats (Content + Database) */}
+      {sessionsLoading || databaseChatsLoading ? (
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600"></div>
         </div>
-      ) : sessions && sessions.length > 0 ? (
+      ) : ((sessions && sessions.length > 0) || (databaseChats && databaseChats.length > 0)) ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {sessions.map((session) => (
+          {/* Content Chat Sessions */}
+          {sessions && sessions.map((session) => (
             <div key={session.id} className="card p-6 hover:shadow-lg transition-shadow">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center space-x-2">
@@ -186,6 +218,55 @@ const ChatList = () => {
                 className="w-full btn-primary"
               >
                 Open Chat
+              </button>
+            </div>
+          ))}
+          
+          {/* Database Chat Sessions */}
+          {databaseChats && databaseChats.map((chat) => (
+            <div key={`db-${chat.id}`} className="card p-6 hover:shadow-lg transition-shadow">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center space-x-2">
+                  <Database className="h-5 w-5 text-blue-600" />
+                  <h3 className="font-semibold text-gray-900">
+                    {chat.title || `Database Chat ${chat.id}`}
+                  </h3>
+                </div>
+                <button
+                  onClick={() => {
+                    if (window.confirm('Are you sure you want to delete this database chat?')) {
+                      // TODO: Implement delete database chat functionality
+                      toast.success('Delete functionality coming soon');
+                    }
+                  }}
+                  className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+              
+              <div className="space-y-2 mb-4">
+                <div className="flex items-center space-x-2 text-sm text-gray-600">
+                  <Database className="h-4 w-4" />
+                  <span>{chat.connection?.name || 'Database'}</span>
+                </div>
+                <div className="flex items-center space-x-2 text-sm text-gray-600">
+                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                    {chat.connection?.database_type || 'Unknown'}
+                  </span>
+                </div>
+                <div className="flex items-center space-x-2 text-sm text-gray-600">
+                  <Clock className="h-4 w-4" />
+                  <span>{formatDate(chat.updated_at || chat.created_at)}</span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => navigate(`/database/${chat.connection.id}/chat/${chat.id}`)}
+                className="w-full btn-secondary flex items-center justify-center space-x-2"
+              >
+                <Database className="h-4 w-4" />
+                <span>Open Database Chat</span>
               </button>
             </div>
           ))}

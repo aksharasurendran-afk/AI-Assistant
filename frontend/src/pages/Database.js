@@ -10,7 +10,10 @@ const DatabasePage = () => {
   const navigate = useNavigate();
   const [selectedDatabase, setSelectedDatabase] = useState(null);
   const [showConnectionForm, setShowConnectionForm] = useState(false);
+  const [showChatModal, setShowChatModal] = useState(false);
+  const [chatTitle, setChatTitle] = useState('');
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isCreatingChat, setIsCreatingChat] = useState(false);
   const queryClient = useQueryClient();
 
   // Form state for new database connection
@@ -174,8 +177,40 @@ const DatabasePage = () => {
   };
 
   const handleStartChat = (database) => {
-    // Navigate to database chat
-    navigate(`/database/${database.id}/chat`);
+    setSelectedDatabase(database);
+    setChatTitle('');
+    setShowChatModal(true);
+  };
+
+  const handleCreateChat = async () => {
+    if (!selectedDatabase) return;
+    
+    setIsCreatingChat(true);
+    try {
+      const chatData = {
+        title: chatTitle.trim() || undefined // Let backend generate name if empty
+      };
+      
+      const response = await databaseAPI.createChat(selectedDatabase.id, chatData);
+      const newChat = response.data;
+      
+      toast.success('Chat created successfully!');
+      setShowChatModal(false);
+      setChatTitle('');
+      
+      // Navigate to the new chat
+      navigate(`/database/${selectedDatabase.id}/chat/${newChat.id}`);
+      
+      // Invalidate queries to refresh chat lists
+      queryClient.invalidateQueries('databaseChats');
+      queryClient.invalidateQueries('sessions'); // Also refresh main chat list
+      
+    } catch (error) {
+      const errorMessage = error.response?.data?.detail || 'Failed to create chat';
+      toast.error(errorMessage);
+    } finally {
+      setIsCreatingChat(false);
+    }
   };
 
   const handleDatabaseSelect = (database) => {
@@ -559,6 +594,65 @@ const DatabasePage = () => {
               <Plus className="h-4 w-4" />
               <span>Add Database Connection</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Chat Naming Modal */}
+      {showChatModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              Create New Chat
+            </h3>
+            <p className="text-sm text-gray-600 mb-4">
+              {selectedDatabase && `Creating chat for ${selectedDatabase.name}`}
+            </p>
+            
+            <div className="mb-6">
+              <label htmlFor="chatTitle" className="block text-sm font-medium text-gray-700 mb-2">
+                Chat Name (Optional)
+              </label>
+              <input
+                type="text"
+                id="chatTitle"
+                value={chatTitle}
+                onChange={(e) => setChatTitle(e.target.value)}
+                placeholder="Enter a name for this chat or leave blank for auto-generated name"
+                className="input-field w-full"
+                disabled={isCreatingChat}
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                If left blank, a name will be generated based on your first query
+              </p>
+            </div>
+
+            <div className="flex space-x-3">
+              <button
+                onClick={() => setShowChatModal(false)}
+                className="btn-secondary flex-1"
+                disabled={isCreatingChat}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCreateChat}
+                className="btn-primary flex-1 flex items-center justify-center space-x-2"
+                disabled={isCreatingChat}
+              >
+                {isCreatingChat ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Creating...</span>
+                  </>
+                ) : (
+                  <>
+                    <MessageSquare className="h-4 w-4" />
+                    <span>Start Chat</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

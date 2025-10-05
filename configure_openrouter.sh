@@ -45,7 +45,7 @@ echo "⏳ Waiting for backend to be ready..."
 sleep 10
 
 # Test if the backend can access the API key
-if curl -s -X GET http://localhost:8100/health | grep -q "healthy"; then
+if curl -s -X GET http://localhost:8000/health | grep -q "healthy"; then
     echo "✅ Backend is healthy and ready to use OpenRouter API!"
     echo ""
     echo "🎉 You can now test the complete database chat workflow:"

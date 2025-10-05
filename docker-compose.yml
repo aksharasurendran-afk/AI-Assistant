@@ -55,7 +55,7 @@ services:
     build: ./backend
     restart: unless-stopped
     ports:
-       - "8100:8000"
+       - "8000:8000"
     environment:
       - DATABASE_URL=sqlite:///./ai_assistant.db
       - REDIS_URL=redis://redis:6379
@@ -68,6 +68,7 @@ services:
       - DATABASE_ENCRYPTION_KEY=HuLTvppX-zqsR0yo_mvzLr6ON_ZMV0e_oRreKoT3BOo=
       - USER_AGENT=AI-Assistant/1.0
       - OPENROUTER_API_KEY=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
+      - GROQ_API_KEY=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
     depends_on:
       redis:
         condition: service_healthy
@@ -91,9 +92,9 @@ services:
       dockerfile: Dockerfile.dev
     restart: unless-stopped
     ports:
-      - "3100:3000"
+      - "3000:3000"
     environment:
-      - REACT_APP_API_URL=http://localhost:8100
+      - REACT_APP_API_URL=http://localhost:8000
       - WATCHPACK_POLLING=true
       - CHOKIDAR_USEPOLLING=true
     depends_on:

@@ -6,7 +6,7 @@ Run this after the containers are up to create a test user.
 import requests
 import json
 
-API_BASE = "http://localhost:8100"
+API_BASE = "http://localhost:8000"
 
 def create_default_user():
     """Create a default admin user for testing"""
