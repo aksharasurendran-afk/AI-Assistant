@@ -19,10 +19,15 @@ class Settings(BaseSettings):
     QDRANT_COLLECTION_NAME: str = "ai_assistant_content"
     
     # LLM Configuration
-    LLM_PROVIDER: str = "openrouter"  # or "gemini" or "ollama"
+    LLM_PROVIDER: str = "openrouter"  # or "gemini" or "ollama" or "groq"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "llama3.2:1b"
     GEMINI_API_KEY: Optional[str] = None
+    
+    # Groq
+    GROQ_API_KEY: Optional[str] = None
+    GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
+    GROQ_DEFAULT_MODEL: str = "llama3-8b-8192"
     
     # OpenRouter
     OPENROUTER_API_KEY: Optional[str] = None
@@ -86,6 +91,7 @@ class Settings(BaseSettings):
     
     class Config:
         env_file = ".env"
+        extra = "ignore"  # Ignore extra fields in .env file
 
 
 settings = Settings()

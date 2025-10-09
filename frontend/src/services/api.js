@@ -89,6 +89,7 @@ export const databaseAPI = {
   createChat: (connectionId, chatData) => api.post(`/database/connections/${connectionId}/chats`, chatData),
   getChats: (connectionId) => api.get(`/database/connections/${connectionId}/chats`),
   getChatMessages: (chatId) => api.get(`/database/chats/${chatId}/messages`),
+  deleteChat: (chatId) => api.delete(`/database/chats/${chatId}`),
   sendQuery: (queryData) => api.post('/database/query', queryData),
 };
 

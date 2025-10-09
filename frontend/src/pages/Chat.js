@@ -48,8 +48,8 @@ const Chat = () => {
   const navigate = useNavigate();
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const [selectedProvider, setSelectedProvider] = useState('ollama');
-  const [selectedModel, setSelectedModel] = useState('');
+  const [selectedProvider, setSelectedProvider] = useState('openrouter');
+  const [selectedModel, setSelectedModel] = useState('openai/gpt-4o-mini');
   const [isAgentMode, setIsAgentMode] = useState(false);
   const messagesEndRef = useRef(null);
   const queryClient = useQueryClient();

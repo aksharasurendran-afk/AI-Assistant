@@ -21,8 +21,10 @@ class ContentProcessor:
         self.recognizer = sr.Recognizer()
         # Initialize local Whisper model lazily to avoid heavy startup cost
         self._whisper: Optional[WhisperModel] = None
-        # Initialize YouTube processor (Clean LangChain implementation)
-        self.youtube_processor = CleanLangChainYouTubeProcessor()
+        # Initialize YouTube processor (Enhanced implementation with better error handling)
+        self.youtube_processor = EnhancedYouTubeProcessor()
+        # Keep LangChain processor as fallback
+        self.langchain_youtube_processor = CleanLangChainYouTubeProcessor()
     
     def process_url(self, url: str) -> Dict[str, Any]:
         """Process different types of URLs and extract content"""
@@ -38,8 +40,36 @@ class ContentProcessor:
             return self._process_website(url)
     
     def _process_youtube(self, url: str) -> Dict[str, Any]:
-        """Process YouTube video URL using clean LangChain processor"""
-        return self.youtube_processor.process_youtube_url(url)
+        """Process YouTube video URL using enhanced processor with fallbacks"""
+        try:
+            # Try enhanced processor first
+            return self.youtube_processor.process_youtube_url(url)
+        except Exception as e:
+            error_msg = str(e).lower()
+            # If enhanced processor fails due to bot detection, try LangChain as fallback
+            if any(term in error_msg for term in ['bot', 'blocked', 'rate limit', '429']):
+                try:
+                    print("Enhanced processor failed, trying LangChain fallback...")
+                    return self.langchain_youtube_processor.process_youtube_url(url)
+                except Exception as fallback_error:
+                    # If both fail, provide helpful error message
+                    raise Exception(
+                        f"YouTube transcript access is currently blocked. "
+                        f"Please use the manual transcript feature:\n\n"
+                        f"1. Go to: {url}\n"
+                        f"2. Click 'Transcript' button below the video\n"
+                        f"3. Copy the transcript text\n"
+                        f"4. Use 'Manual Transcript' option\n\n"
+                        f"Enhanced processor error: {str(e)}\n"
+                        f"LangChain fallback error: {str(fallback_error)}"
+                    )
+            else:
+                # Re-raise other errors
+                raise e
+    
+    def process_manual_youtube_transcript(self, url: str, transcript_text: str, title: str = None) -> Dict[str, Any]:
+        """Process manually provided YouTube transcript"""
+        return self.youtube_processor.process_manual_transcript(url, transcript_text, title)
     
     def _process_audio(self, url: str) -> Dict[str, Any]:
         """Process audio file URL"""

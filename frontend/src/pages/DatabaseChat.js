@@ -77,21 +77,21 @@ function DatabaseChat() {
     const messageText = newMessage.trim();
     setNewMessage('');
 
+    // Add user message to UI immediately
+    const userMessage = {
+      id: `temp-${Date.now()}`, // temporary ID
+      user_message: messageText,
+      ai_response: 'Processing your query...',
+      sql_query: null,
+      query_result: null,
+      created_at: new Date().toISOString(),
+      isLoading: true
+    };
+    setMessages(prev => [...prev, userMessage]);
+
     try {
       setSending(true);
       setError(null);
-      
-      // Add user message to UI immediately
-      const userMessage = {
-        id: `temp-${Date.now()}`, // temporary ID
-        user_message: messageText,
-        ai_response: 'Processing your query...',
-        sql_query: null,
-        query_result: null,
-        created_at: new Date().toISOString(),
-        isLoading: true
-      };
-      setMessages(prev => [...prev, userMessage]);
       
       // Send message to API
       const response = await databaseAPI.sendQuery({
@@ -104,8 +104,11 @@ function DatabaseChat() {
         prev.map(msg => 
           msg.id === userMessage.id 
             ? { 
-                ...response,
-                id: response.message_id,
+                id: response.data.message_id,
+                user_message: response.data.user_message,
+                sql_query: response.data.sql_query,
+                query_result: response.data.query_result,
+                ai_response: response.data.ai_response,
                 created_at: new Date().toISOString(),
                 isLoading: false
               }
@@ -120,7 +123,7 @@ function DatabaseChat() {
       // Update the temporary message to show error
       setMessages(prev => 
         prev.map(msg => 
-          msg.id.toString().startsWith('temp-') 
+          msg.id === userMessage.id
             ? { 
                 ...msg,
                 ai_response: `Error: ${errorMessage}`,

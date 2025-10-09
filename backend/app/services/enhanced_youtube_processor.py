@@ -61,7 +61,24 @@ class EnhancedYouTubeProcessor:
             
             # Step 3: If no transcript available, try audio download + Whisper
             if not transcript_text:
-                transcript_text = self._fallback_audio_transcription(url, video_id)
+                try:
+                    transcript_text = self._fallback_audio_transcription(url, video_id)
+                except Exception as audio_error:
+                    # If audio transcription also fails, provide helpful error message
+                    error_msg = str(audio_error)
+                    if "max() iterable argument is empty" in error_msg:
+                        raise Exception(
+                            f"YouTube transcript access is currently blocked for this video. "
+                            f"The transcript is available on YouTube but cannot be accessed automatically. "
+                            f"Please use the manual transcript feature:\n\n"
+                            f"1. Go to the video: {url}\n"
+                            f"2. Click the 'Transcript' button below the video\n"
+                            f"3. Copy the transcript text\n"
+                            f"4. Use the 'Manual Transcript' option in the interface\n\n"
+                            f"Original error: {error_msg}"
+                        )
+                    else:
+                        raise Exception(f"Failed to process YouTube video: {error_msg}")
             
             return {
                 'content_type': 'youtube',
@@ -73,6 +90,34 @@ class EnhancedYouTubeProcessor:
             
         except Exception as e:
             raise Exception(f"Error processing YouTube URL: {str(e)}")
+    
+    def process_manual_transcript(self, url: str, transcript_text: str, title: str = None) -> Dict[str, Any]:
+        """Process manually provided transcript for a YouTube video"""
+        try:
+            video_id = self._extract_video_id(url)
+            if not video_id:
+                raise Exception("Could not extract video ID from URL")
+            
+            # Get video metadata
+            metadata = self._get_video_metadata(video_id)
+            
+            # Use provided title or fallback to metadata title
+            final_title = title or metadata.get('title', 'YouTube Video')
+            
+            return {
+                'content_type': 'youtube',
+                'title': final_title,
+                'description': metadata.get('description', ''),
+                'transcript': transcript_text,
+                'metadata': {
+                    **metadata,
+                    'transcript_source': 'manual',
+                    'video_id': video_id
+                }
+            }
+            
+        except Exception as e:
+            raise Exception(f"Error processing manual transcript: {str(e)}")
     
     def _extract_video_id(self, url: str) -> Optional[str]:
         """Extract video ID from various YouTube URL formats"""
@@ -172,6 +217,8 @@ class EnhancedYouTubeProcessor:
             print(f"No transcripts available for video {video_id}: Transcripts disabled")
         elif last_error and "NoTranscriptFound" in last_error:
             print(f"No transcripts available for video {video_id}: No transcript found")
+        elif "no element found" in last_error.lower():
+            print(f"YouTube is blocking transcript access for video {video_id}: Bot detection active")
         else:
             print(f"No transcripts available for video {video_id}: {last_error}")
         
@@ -318,12 +365,37 @@ class EnhancedYouTubeProcessor:
         """Transcribe audio file with Whisper"""
         try:
             model = self._ensure_whisper()
-            segments, info = model.transcribe(
-                audio_path,
-                beam_size=5,
-                vad_filter=True,
-                word_timestamps=False
-            )
+            
+            # Try with language detection first
+            try:
+                segments, info = model.transcribe(
+                    audio_path,
+                    beam_size=5,
+                    vad_filter=True,
+                    word_timestamps=False
+                )
+            except ValueError as e:
+                if "max() iterable argument is empty" in str(e):
+                    # Try with explicit language
+                    try:
+                        segments, info = model.transcribe(
+                            audio_path,
+                            language="en",  # Force English
+                            beam_size=5,
+                            vad_filter=True,
+                            word_timestamps=False
+                        )
+                    except Exception as lang_error:
+                        # If language-specific transcription also fails, try without VAD filter
+                        segments, info = model.transcribe(
+                            audio_path,
+                            language="en",
+                            beam_size=5,
+                            vad_filter=False,  # Disable VAD filter
+                            word_timestamps=False
+                        )
+                else:
+                    raise e
             
             # Extract text from segments
             texts = []

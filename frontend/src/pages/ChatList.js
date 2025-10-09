@@ -72,6 +72,20 @@ const ChatList = () => {
     }
   );
 
+  const deleteDatabaseChatMutation = useMutation(
+    (chatId) => databaseAPI.deleteChat(chatId),
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries('sessions');
+        toast.success('Database chat deleted successfully!');
+      },
+      onError: (error) => {
+        const errorMessage = extractErrorMessage(error, 'Error deleting database chat');
+        toast.error(errorMessage);
+      }
+    }
+  );
+
   const deleteSessionMutation = useMutation(
     (id) => chatAPI.deleteSession(id),
     {
@@ -235,11 +249,11 @@ const ChatList = () => {
                 <button
                   onClick={() => {
                     if (window.confirm('Are you sure you want to delete this database chat?')) {
-                      // TODO: Implement delete database chat functionality
-                      toast.success('Delete functionality coming soon');
+                      deleteDatabaseChatMutation.mutate(chat.id);
                     }
                   }}
                   className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
+                  disabled={deleteDatabaseChatMutation.isLoading}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

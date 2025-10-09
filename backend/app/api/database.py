@@ -439,6 +439,41 @@ async def get_database_chats(
     
     return chats
 
+@router.delete("/chats/{chat_id}")
+async def delete_database_chat(
+    chat_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Delete a database chat and all its messages"""
+    chat = db.query(DatabaseChat).filter(
+        DatabaseChat.id == chat_id,
+        DatabaseChat.user_id == current_user.id
+    ).first()
+    
+    if not chat:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Database chat not found"
+        )
+    
+    try:
+        # Delete all messages in the chat (cascade should handle this, but being explicit)
+        db.query(DatabaseChatMessage).filter(DatabaseChatMessage.chat_id == chat_id).delete()
+        
+        # Delete the chat
+        db.delete(chat)
+        db.commit()
+        
+        return {"message": "Database chat deleted successfully"}
+    except Exception as e:
+        logger.error(f"Error deleting database chat: {str(e)}")
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete database chat"
+        )
+
 @router.get("/chats/{chat_id}/messages", response_model=List[DatabaseChatMessageResponse])
 async def get_chat_messages(
     chat_id: int,

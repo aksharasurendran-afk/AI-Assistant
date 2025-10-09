@@ -115,7 +115,7 @@ const YouTubeFallbackModal = ({ isOpen, onClose, url, onSuccess, errorMessage })
             <AlertCircle className="h-5 w-5 text-red-500 mt-0.5 flex-shrink-0" />
             <div>
               <p className="text-sm font-medium text-red-800">Processing Failed</p>
-              <p className="text-sm text-red-700 mt-1">{errorMessage}</p>
+              <p className="text-sm text-red-700 mt-1">YouTube Bot Detection - YouTube has detected automated access and is blocking requests.</p>
             </div>
           </div>
         )}

@@ -440,7 +440,7 @@ def generate_flashcards(
     if not session.content_ids:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No content in this session for flashcard generation"
+            detail="No content in this session for flashcard generation. Please add content to your session first by processing URLs or uploading files."
         )
     
     # Get relevant context from vector database
@@ -499,7 +499,7 @@ def generate_quiz(
     if not session.content_ids:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No content in this session for quiz generation"
+            detail="No content in this session for quiz generation. Please add content to your session first by processing URLs or uploading files."
         )
     
     # Get relevant context from vector database
@@ -546,7 +546,7 @@ def generate_mindmap(
     if not session.content_ids:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No content in this session for mind map generation"
+            detail="No content in this session for mind map generation. Please add content to your session first by processing URLs or uploading files."
         )
     
     # Get relevant context from vector database

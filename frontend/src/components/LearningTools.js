@@ -34,7 +34,8 @@ const LearningTools = ({ sessionId, contentCount = 0 }) => {
       toast.success(`Generated ${response.data.flashcards.length} flashcards!`);
     } catch (error) {
       console.error('Error generating flashcards:', error);
-      toast.error('Failed to generate flashcards');
+      const errorMessage = error.response?.data?.detail || 'Failed to generate flashcards';
+      toast.error(errorMessage);
       setActiveMode(null);
     } finally {
       setLoading(false);
@@ -63,7 +64,8 @@ const LearningTools = ({ sessionId, contentCount = 0 }) => {
       toast.success(`Generated ${response.data.questions.length} revision questions!`);
     } catch (error) {
       console.error('Error generating quiz:', error);
-      toast.error('Failed to generate revision');
+      const errorMessage = error.response?.data?.detail || 'Failed to generate revision';
+      toast.error(errorMessage);
       setActiveMode(null);
     } finally {
       setLoading(false);
@@ -92,7 +94,8 @@ const LearningTools = ({ sessionId, contentCount = 0 }) => {
       toast.success('Mind map generated successfully!');
     } catch (error) {
       console.error('Error generating mind map:', error);
-      toast.error('Failed to generate mind map');
+      const errorMessage = error.response?.data?.detail || 'Failed to generate mind map';
+      toast.error(errorMessage);
       setActiveMode(null);
     } finally {
       setLoading(false);

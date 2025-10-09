@@ -57,21 +57,27 @@ def process_content(
         
         # Add to vector database
         if processed_data.get('transcript'):
-            vector_id = vector_service.add_content(
-                content_id=db_content.id,
-                text=processed_data['transcript'],
-                metadata={
-                    'user_id': current_user.id,
-                    'content_type': processed_data['content_type'],
-                    'title': processed_data.get('title', ''),
-                    'url': content_data.url
-                }
-            )
-            
-            # Update content with vector ID
-            db_content.vector_id = vector_id
-            db.commit()
-            db.refresh(db_content)
+            try:
+                vector_id = vector_service.add_content(
+                    content_id=db_content.id,
+                    text=processed_data['transcript'],
+                    metadata={
+                        'user_id': current_user.id,
+                        'content_type': processed_data['content_type'],
+                        'title': processed_data.get('title', ''),
+                        'url': content_data.url
+                    }
+                )
+                
+                # Update content with vector ID
+                db_content.vector_id = vector_id
+                db.commit()
+                db.refresh(db_content)
+                print(f"Successfully added content {db_content.id} to vector database with ID: {vector_id}")
+            except Exception as vector_error:
+                print(f"Warning: Failed to add content {db_content.id} to vector database: {vector_error}")
+                # Don't fail the entire request, just log the error
+                # The content is still saved, just not searchable
         
         return db_content
         
@@ -182,7 +188,6 @@ def process_manual_transcript(
 ):
     """Process manually pasted transcript for YouTube or other videos"""
     try:
-        # Extract basic metadata from URL if possible
         url = transcript_data.url
         title = transcript_data.title or "Manual Transcript"
         description = transcript_data.description or f"Manual transcript for {url}"
@@ -190,34 +195,68 @@ def process_manual_transcript(
         # Determine content type based on URL
         content_type = "youtube" if ("youtube.com" in url or "youtu.be" in url) else "manual_transcript"
         
-        # Create basic metadata
-        metadata = {
-            "source": "manual_input",
-            "url": url,
-            "content_length": len(transcript_data.transcript),
-            "manual_entry": True
-        }
-        
-        # If YouTube URL, try to extract video ID for metadata
+        # Use enhanced processor for YouTube URLs to get better metadata
         if content_type == "youtube":
-            import re
-            video_id = None
-            if 'youtube.com/watch' in url:
-                match = re.search(r'v=([^&]+)', url)
-                video_id = match.group(1) if match else None
-            elif 'youtu.be/' in url:
-                video_id = url.split('youtu.be/')[-1].split('?')[0]
-            
-            if video_id:
-                metadata["video_id"] = video_id
+            try:
+                processed_data = content_processor.process_manual_youtube_transcript(
+                    url=url,
+                    transcript_text=transcript_data.transcript,
+                    title=title
+                )
+                
+                # Use processed data for better metadata
+                metadata = processed_data.get('metadata', {})
+                metadata.update({
+                    "source": "manual_input",
+                    "content_length": len(transcript_data.transcript),
+                    "manual_entry": True
+                })
+                
+                final_title = processed_data.get('title', title)
+                final_description = processed_data.get('description', description)
+                
+            except Exception as e:
+                print(f"Enhanced processing failed, using basic method: {e}")
+                # Fallback to basic processing
+                metadata = {
+                    "source": "manual_input",
+                    "url": url,
+                    "content_length": len(transcript_data.transcript),
+                    "manual_entry": True
+                }
+                
+                # Extract video ID for metadata
+                import re
+                video_id = None
+                if 'youtube.com/watch' in url:
+                    match = re.search(r'v=([^&]+)', url)
+                    video_id = match.group(1) if match else None
+                elif 'youtu.be/' in url:
+                    video_id = url.split('youtu.be/')[-1].split('?')[0]
+                
+                if video_id:
+                    metadata["video_id"] = video_id
+                
+                final_title = title
+                final_description = description
+        else:
+            # Non-YouTube content
+            metadata = {
+                "source": "manual_input",
+                "url": url,
+                "content_length": len(transcript_data.transcript),
+                "manual_entry": True
+            }
+            final_title = title
+            final_description = description
         
         # Create content record
         db_content = Content(
             user_id=current_user.id,
             url=url,
             content_type=content_type,
-            title=title,
-            description=description,
+            title=final_title,
+            description=final_description,
             transcript=transcript_data.transcript,
             content_metadata=metadata
         )
@@ -233,7 +272,7 @@ def process_manual_transcript(
             metadata={
                 'user_id': current_user.id,
                 'content_type': content_type,
-                'title': title,
+                'title': final_title,
                 'url': url,
                 'source': 'manual_input'
             }
