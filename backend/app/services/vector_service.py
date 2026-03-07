@@ -8,7 +8,7 @@ from qdrant_client.models import (
     MatchAny,
     MatchValue,
 )
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.embeddings import OllamaEmbeddings
 from qdrant_client.http.exceptions import UnexpectedResponse
 from typing import List, Dict, Any
