@@ -1,5 +1,5 @@
 from langchain_community.llms import Ollama
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 from typing import List, Dict, Any, Optional
 import google.generativeai as genai
 import requests

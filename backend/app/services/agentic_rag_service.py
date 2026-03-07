@@ -9,6 +9,7 @@ import logging
 import sys
 import uuid
 from datetime import datetime, timedelta
+import re
 
 # Get logger for this module
 logger = logging.getLogger(__name__)
@@ -589,13 +590,15 @@ class AgenticRAGService:
             'great', 'good', 'nice', 'awesome', 'bye', 'goodbye'
         ]
         
-        # Check for simple patterns first
-        if any(pattern in combined_query for pattern in simple_patterns):
-            return False
+        # Check for simple patterns first (with word boundaries)
+        for pattern in simple_patterns:
+            if re.search(rf"\b{pattern}\b", combined_query):
+                return False
             
         # Check for retrieval patterns
-        if any(pattern in combined_query for pattern in retrieval_patterns):
-            return True
+        for pattern in retrieval_patterns:
+            if re.search(rf"\b{pattern}\b", combined_query):
+                return True
             
         # If query is reasonably long and complex, likely needs retrieval
         if len(optimized_query.split()) >= 3:
